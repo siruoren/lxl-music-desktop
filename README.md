@@ -1,6 +1,6 @@
 <p align="center"><a href="https://github.com/lyswhut/lx-music-desktop"><img width="200" src="https://github.com/lyswhut/lx-music-desktop/blob/master/doc/images/icon.png" alt="lx-music logo"></a></p>
 
-<h1 align="center">LX Music 桌面版</h1>
+<h1 align="center">lxl music 桌面版</h1>
 
 <p align="center">
   <a href="https://github.com/lyswhut/lx-music-desktop/releases"><img src="https://img.shields.io/github/release/lyswhut/lx-music-desktop" alt="Release version"></a>
@@ -30,7 +30,7 @@
 [9]: https://img.shields.io/github/license/lyswhut/lx-music-desktop
 [10]: https://github.com/lyswhut/lx-music-desktop/blob/master/LICENSE -->
 
-<p align="center">一个基于 Electron & Vue 开发的音乐软件</p>
+<p align="center">一个基于 https://github.com/lyswhut/lx-music-desktop 项目开发的音乐软件</p>
 
 ## 说明
 
@@ -48,11 +48,11 @@
 *移动版项目地址：https://github.com/lyswhut/lx-music-mobile*
 
 > [!NOTE]
-> 目前新项目 [Any Listen](https://github.com/any-listen/any-listen) 的桌面版、Web 版已实现 LX Music 的大部分功能，并额外支持 WebDAV 歌曲播放、WebDAV 数据同步、独立播放列表等功能。
-> 我们以后的开发精力将主要集中在新项目上，之前大家在 LX Music 提的功能我们也会考虑在新项目中添加。
-> 对于日常使用 LX Music 的人可以试试迁移到 Any Listen，若遇到任何问题可以发 issue 反馈。
+> 目前新项目 [Any Listen](https://github.com/any-listen/any-listen) 的桌面版、Web 版已实现 lxl music 的大部分功能，并额外支持 WebDAV 歌曲播放、WebDAV 数据同步、独立播放列表等功能。
+> 我们以后的开发精力将主要集中在新项目上，之前大家在 lxl music 提的功能我们也会考虑在新项目中添加。
+> 对于日常使用 lxl music 的人可以试试迁移到 Any Listen，若遇到任何问题可以发 issue 反馈。
 >
-> 关于我们开发新项目的原因，可以参考：[LX Music 项目发展调整与新项目计划](https://github.com/lyswhut/lx-music-desktop/issues/1912)。
+> 关于我们开发新项目的原因，可以参考：[lxl music 项目发展调整与新项目计划](https://github.com/lyswhut/lx-music-desktop/issues/1912)。
 
 软件变化请查看[更新日志](https://github.com/lyswhut/lx-music-desktop/blob/master/CHANGELOG.md)。
 
@@ -66,11 +66,11 @@
 
 ### Scheme URL 支持
 
-从 v1.17.0 起支持 Scheme URL，可以使用此功能在浏览器等场景下调用 LX Music，我们开发了一个[油猴脚本](https://github.com/lyswhut/lx-music-script#readme)配套使用。
+从 v1.17.0 起支持 Scheme URL，可以使用此功能在浏览器等场景下调用 lxl music，我们开发了一个[油猴脚本](https://github.com/lyswhut/lx-music-script#readme)配套使用。
 
-脚本安装地址：[LX Music 辅助脚本](https://greasyfork.org/zh-CN/scripts/438148)。
+脚本安装地址：[lxl music 辅助脚本](https://greasyfork.org/zh-CN/scripts/438148)。
 
-若你想自己调用 LX Music，可以参考文档「[Scheme URL 支持](https://lyswhut.github.io/lx-music-doc/desktop/scheme-url)」部分。
+若你想自己调用 lxl music，可以参考文档「[Scheme URL 支持](https://lyswhut.github.io/lx-music-doc/desktop/scheme-url)」部分。
 
 ### 数据同步服务
 
@@ -80,19 +80,52 @@
 
 从 v2.7.0 起支持开放 API 服务。启用该功能后，将会在本地启动一个 HTTP 服务，提供播放器相关的接口供第三方软件调用，详情看文档「[开放 API 服务](https://lyswhut.github.io/lx-music-doc/desktop/open-api)」部分。
 
+### 插件系统
+
+本仓库在原版基础上新增了**插件系统**，可以在不修改源码的前提下扩展、覆盖客户端的既有功能。管理入口：**设置 → 插件管理**。
+
+支持的插件操作：
+
+- **安装**：点击「上传安装插件」选择 `.lxplugin` 文件，或直接把文件**拖入**页面
+- **更新**：上传同一插件 id 的新版本覆盖安装（新版本号需高于已安装版本）
+- **启用 / 禁用**：插件安装后**默认启用**；禁用时不加载插件代码，原功能不受影响
+- **卸载**：移除插件及其数据，被插件改动过的功能会**精确还原**为原实现
+
+> 页面另提供「安装插件目录」「目录更新」入口，用于本地插件开发（直接指向插件源码目录）。
+
+插件构建产物是**单个文件**（`.lxplugin`），内含插件清单与入口代码。安装阶段只解析清单与文本，**不执行插件代码**，因此代码有问题的插件不会导致安装失败。
+
+插件可以做到：
+
+- **覆盖 / 修改客户端原有功能**：通过运行时函数包装（`api.patch`）接管或增强既有函数，禁用、卸载时自动还原
+- **监听生命周期事件、拦截并改写数据流**（`api.hooks`）
+- **注册自定义音乐源**（`api.registerMusicSource`），参与跨源搜索
+- **接管网络请求使用的代理 agent**（如让「设置 → 网络 → 网络代理」支持 SOCKS5）
+
+仓库内置了 2 个实用插件（源码与构建脚本见 [`lx-plugins/`](./lx-plugins)，产物可直接上传安装）：
+
+| 插件 | 作用 |
+| --- | --- |
+| `repo-source-plugins` | 音乐跨源搜索去重与统计增强，并演示如何注册自定义音乐源 |
+| `sock_proxy` | 让「设置 → 网络 → 网络代理」支持 **SOCKS5** 代理（原实现仅支持 HTTP 代理） |
+
+插件系统对上游源码只有 5 处带 `=== Plugin Manager ===` 标记的极小改动，便于跟随上游更新合并；插件运行时位于 [`src/plugins`](./src/plugins)，随主程序打包。插件开发（目录结构、构建方式、API 一览、状态说明）详见 [`lx-plugins/README.md`](./lx-plugins/README.md)。
+
 ### 数据存储目录
 
 默认情况下，软件的数据存储在：
 
-- Linux：`$XDG_CONFIG_HOME/lx-music-desktop` 或 `~/.config/lx-music-desktop`
-- macOS：`~/Library/Application Support/lx-music-desktop`
-- Windows：`%APPDATA%/lx-music-desktop`
+- Linux：`$XDG_CONFIG_HOME/lxl-music-desktop` 或 `~/.config/lxl-music-desktop`
+- macOS：`~/Library/Application Support/lxl-music-desktop`
+- Windows：`%APPDATA%/lxl-music-desktop`
 
 在 Windows 平台上，若程序文件夹中存在 `portable` 文件夹，则自动使用此文件夹作为数据存储文件夹（适用于 v1.17.0 及以上版本）。
 
+安装的插件存放在数据存储目录下的 `plugins` 子目录中，即 `<数据存储目录>/plugins/<插件 id>/`。
+
 ## 用户界面
 
-<p><img width="100%" src="./doc/images/app.png" alt="lx-music desktop UI"></p>
+<p><img width="100%" src="./doc/images/app.png" alt="lxl music desktop UI"></p>
 
 ## 贡献代码
 
@@ -118,7 +151,7 @@
 
 ---
 
-*词语约定：本协议中的“本项目”指 LX Music（洛雪音乐助手）桌面版项目；“使用者”指签署本协议的使用者；“官方音乐平台”指对本项目内置的包括酷我、酷狗、咪咕等音乐源的官方平台统称；“版权数据”指包括但不限于图像、音频、名字等在内的他人拥有所属版权的数据。*
+*词语约定：本协议中的“本项目”指 lxl music 桌面版项目；“使用者”指签署本协议的使用者；“官方音乐平台”指对本项目内置的包括酷我、酷狗、咪咕等音乐源的官方平台统称；“版权数据”指包括但不限于图像、音频、名字等在内的他人拥有所属版权的数据。*
 
 ### 一、数据来源
 

@@ -1,5 +1,6 @@
 {
-  "name": "lx-music-desktop",
+
+  "name": "lxl-music-desktop",
   "version": "2.12.7",
   "description": "一个免费的音乐查找助手",
   "main": "./dist/main.js",
@@ -56,6 +57,7 @@
     "publish:linux:pacman": "node build-config/build-pack.js target=linux arch=x64 type=pacman publish=always",
     "dev": "cross-env NODE_OPTIONS=--max-http-header-size=200000 node build-config/runner-dev.js",
     "build:theme": "node src/common/theme/createThemes.js",
+    "build:plugin": "node lx-plugins/repo-source-plugins/build.js --all",
     "build": "node build-config/pack.js",
     "build:main": "cross-env NODE_ENV=production webpack --config build-config/main/webpack.config.prod.js --progress",
     "build:renderer": "cross-env NODE_ENV=production webpack --config build-config/renderer/webpack.config.prod.js --progress",
@@ -76,21 +78,21 @@
   },
   "macLanguagesInfoPlistStrings": {
     "en": {
-      "CFBundleDisplayName": "LX Music",
-      "CFBundleName": "LX Music"
+      "CFBundleDisplayName": "LXL MUSIC",
+      "CFBundleName": "LXL MUSIC"
     },
     "zh_CN": {
-      "CFBundleDisplayName": "LX Music",
-      "CFBundleName": "LX Music"
+      "CFBundleDisplayName": "LXL MUSIC",
+      "CFBundleName": "LXL MUSIC"
     },
     "zh_TW": {
-      "CFBundleDisplayName": "LX Music",
-      "CFBundleName": "LX Music"
+      "CFBundleDisplayName": "LXL MUSIC",
+      "CFBundleName": "LXL MUSIC"
     }
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lyswhut/lx-music-desktop.git"
+    "url": "git+https://github.com/siruoren/lxl-music-desktop.git"
   },
   "keywords": [
     "music-player",
@@ -103,9 +105,9 @@
   },
   "license": "Apache-2.0",
   "bugs": {
-    "url": "https://github.com/lyswhut/lx-music-desktop/issues"
+    "url": "https://github.com/siruoren/lxl-music-desktop/issues"
   },
-  "homepage": "https://github.com/lyswhut/lx-music-desktop#readme",
+  "homepage": "https://github.com/siruoren/lxl-music-desktop#readme",
   "devDependencies": {
     "@tsconfig/recommended": "^1.0.14",
     "@types/better-sqlite3": "^7.6.13",

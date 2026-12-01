@@ -9,14 +9,14 @@ const afterPack = require('./build-after-pack')
 * @see https://www.electron.build/configuration/configuration
 */
 const options = {
-  appId: 'cn.toside.music.desktop',
-  productName: 'lx-music-desktop',
+  appId: 'cn.lxlmusic.desktop',
+  productName: 'LXL MUSIC',
   beforePack,
   afterPack,
   protocols: {
-    name: 'lx-music-protocol',
+    name: 'lxl-music-protocol',
     schemes: [
-      'lxmusic',
+      'lxlmusic',
     ],
   },
   directories: {
@@ -49,8 +49,8 @@ const options = {
   publish: [
     {
       provider: 'github',
-      owner: 'lyswhut',
-      repo: 'lx-music-desktop',
+      owner: 'siruoren',
+      repo: 'lxl-music-desktop',
     },
   ],
 }
@@ -70,7 +70,7 @@ const winOptions = {
     allowToChangeInstallationDirectory: true,
     // differentialPackage: true,
     license: './licenses/license.rtf',
-    shortcutName: 'LX Music',
+    shortcutName: 'LXL MUSIC',
   },
 }
 /**
@@ -89,11 +89,11 @@ const linuxOptions = {
       // https://specifications.freedesktop.org/desktop-entry-spec/latest/example.html
       // https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html#desktop-files
       entry: {
-        Name: 'LX Music',
-        'Name[zh_CN]': 'LX Music',
-        'Name[zh_TW]': 'LX Music',
+        Name: 'LXL MUSIC',
+        'Name[zh_CN]': 'LXL MUSIC',
+        'Name[zh_TW]': 'LXL MUSIC',
         Encoding: 'UTF-8',
-        MimeType: 'x-scheme-handler/lxmusic',
+        MimeType: 'x-scheme-handler/lxlmusic',
         StartupNotify: 'false',
       },
     },
@@ -133,7 +133,7 @@ const macOptions = {
         path: '/Applications',
       },
     ],
-    title: 'LX Music v${version}',
+    title: 'lxl music v${version}',
   },
 }
 

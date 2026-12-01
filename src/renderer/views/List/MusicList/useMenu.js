@@ -2,10 +2,13 @@ import { computed, ref, shallowReactive, reactive, nextTick } from '@common/util
 import musicSdk from '@renderer/utils/musicSdk'
 import { useI18n } from '@renderer/plugins/i18n'
 import { hasDislike } from '@renderer/core/dislikeList'
+import { hasDefaultFavoriteHandler } from '@root/plugins/defaultFavorite'
+import { CACHE_LIST_ID } from '@renderer/core/music/cacheList'
 
 export default ({
   assertApiSupport,
   emit,
+  listId,
 
   handleShowDownloadModal,
   handlePlayMusic,
@@ -14,11 +17,13 @@ export default ({
   handleShowMusicToggleModal,
   handleShowMusicAddModal,
   handleShowMusicMoveModal,
+  handleLikeMusic,
   handleShowSortModal,
   handleOpenMusicDetail,
   handleCopyName,
   handleDislikeMusic,
   handleRemoveMusic,
+  handleRemoveMusicCache,
 }) => {
   const itemMenuControl = reactive({
     play: true,
@@ -55,6 +60,13 @@ export default ({
         action: 'playLater',
         disabled: !itemMenuControl.playLater,
       },
+      // 「收藏」直加菜单（由「默认收藏」插件注册后显示），位于「添加到...」上方
+      ...(hasDefaultFavoriteHandler.value
+        ? [{
+            name: t('list__collect'),
+            action: 'like',
+          }]
+        : []),
       {
         name: t('list__add_to'),
         action: 'addTo',
@@ -95,6 +107,13 @@ export default ({
         action: 'dislike',
         disabled: !itemMenuControl.dislike,
       },
+      // 「移除缓存」菜单（仅「缓存列表」内显示）：移除指定歌曲的已缓存登记
+      ...(listId?.value == CACHE_LIST_ID
+        ? [{
+            name: t('list__remove_cache'),
+            action: 'removeCache',
+          }]
+        : []),
       {
         name: t('list__remove'),
         action: 'remove',
@@ -140,6 +159,9 @@ export default ({
       case 'copyName':
         handleCopyName(index)
         break
+      case 'like':
+        handleLikeMusic(index)
+        break
       case 'addTo':
         handleShowMusicAddModal(index)
         break
@@ -163,6 +185,9 @@ export default ({
         break
       case 'remove':
         handleRemoveMusic(index)
+        break
+      case 'removeCache':
+        handleRemoveMusicCache(index)
         break
       case 'sourceDetail':
         handleOpenMusicDetail(index)
