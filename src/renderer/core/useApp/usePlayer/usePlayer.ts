@@ -89,7 +89,8 @@ export default () => {
   const handleEnded = () => {
     // setTimeout(() => {
     setAllStatus(t('player__end'))
-    // 歌曲完整播放结束，音频已被软件缓存机制完整缓存，登记为「已缓存完成」并通知插件
+    // 歌曲完整播放结束，音频已被软件缓存机制完整缓存：登记为「已缓存完成」并通知插件。
+    // 主路径是播放开始后的后台预取（prefetchMusicCache）——此处幂等兜底（预取失败时生效）
     void addCachedMusic(playMusicInfo.musicInfo)
     if (window.lx.isPlayedStop) {
       console.log('played stop')

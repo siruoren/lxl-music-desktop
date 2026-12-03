@@ -7,6 +7,7 @@
       <layout-play-bar id="player" />
     </div>
     <layout-icons />
+    <common-app-notify />
     <layout-change-log-modal />
     <layout-update-modal />
     <layout-pact-modal />

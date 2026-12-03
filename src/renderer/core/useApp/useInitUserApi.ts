@@ -4,7 +4,8 @@ import { onUserApiStatus, getUserApiList, sendUserApiRequest as sendUserApiReque
 import { openUrl } from '@common/utils/electron'
 import { qualityList, userApi } from '@renderer/store'
 import { appSetting } from '@renderer/store/setting'
-import { dialog } from '@renderer/plugins/Dialog'
+// import { dialog } from '@renderer/plugins/Dialog'
+import { notify } from '@renderer/utils/notify'
 import { setUserApi } from '@renderer/core/apiSource'
 
 const sendUserApiRequest: typeof sendUserApiRequestRemote = async(data) => {
@@ -132,37 +133,48 @@ export default () => {
       }
     } else {
       if (message) {
-        void dialog({
-          message: `${t('user_api__init_failed_alert', { name: apiInfo.name })}\n${message}`,
-          selection: true,
-          confirmButtonText: t('ok'),
-        })
+        // 音源初始化失败消息改为软件消息通知（不弹居中窗，不影响使用）；原居中弹窗逻辑注释保留
+        // void dialog({
+        //   message: `${t('user_api__init_failed_alert', { name: apiInfo.name })}\n${message}`,
+        //   selection: true,
+        //   confirmButtonText: t('ok'),
+        // })
+        notify(`${t('user_api__init_failed_alert', { name: apiInfo.name })}\n${message}`)
       }
     }
     if (!window.lx.apiInitPromise[1]) window.lx.apiInitPromise[2](status)
   })
 
   const rUserApiShowUpdateAlert = onShowUserApiUpdateAlert(({ params: { name, log, updateUrl } }) => {
-    if (updateUrl) {
-      void dialog({
-        message: `${t('user_api__update_alert', { name })}\n${log}`,
-        selection: true,
-        showCancel: true,
-        confirmButtonText: t('user_api__update_alert_open_url'),
-        cancelButtonText: t('close'),
-      }).then(confirm => {
-        if (!confirm) return
-        window.setTimeout(() => {
-          void openUrl(updateUrl)
-        }, 300)
-      })
-    } else {
-      void dialog({
-        message: `${t('user_api__update_alert', { name })}\n${log}`,
-        selection: true,
-        confirmButtonText: t('ok'),
-      })
-    }
+    // 音源自身更新提醒改为软件消息通知（不弹居中窗，不影响使用）；原居中弹窗逻辑注释保留
+    // if (updateUrl) {
+    //   void dialog({
+    //     message: `${t('user_api__update_alert', { name })}\n${log}`,
+    //     selection: true,
+    //     showCancel: true,
+    //     confirmButtonText: t('user_api__update_alert_open_url'),
+    //     cancelButtonText: t('close'),
+    //   }).then(confirm => {
+    //     if (!confirm) return
+    //     window.setTimeout(() => {
+    //       void openUrl(updateUrl)
+    //     }, 300)
+    //   })
+    // } else {
+    //   void dialog({
+    //     message: `${t('user_api__update_alert', { name })}\n${log}`,
+    //     selection: true,
+    //     confirmButtonText: t('ok'),
+    //   })
+    // }
+    notify(`${t('user_api__update_alert', { name })}\n${log}`, updateUrl
+      ? {
+          actionLabel: t('user_api__update_alert_open_url'),
+          onAction: () => {
+            void openUrl(updateUrl)
+          },
+        }
+      : {})
   })
 
   onBeforeUnmount(() => {

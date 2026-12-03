@@ -21,7 +21,7 @@ import { addListMusics, removeListMusics } from '@renderer/store/list/action'
 import { loveList } from '@renderer/store/list/state'
 import { addDislikeInfo } from '@renderer/core/dislikeList'
 // === Plugin Manager === 音乐缓存：记录播放地址（离线回退用）并在网络超时时回退到已缓存音频
-import { setCurrentMusicUrl, getFallbackMusicUrl } from '@renderer/core/music/cacheList'
+import { setCurrentMusicUrl, getFallbackMusicUrl, prefetchMusicCache } from '@renderer/core/music/cacheList'
 // import { checkMusicFileAvailable } from '@renderer/utils/music'
 
 let gettingUrlId = ''
@@ -136,8 +136,11 @@ const getMusicPlayUrl = async(musicInfo: LX.Music.MusicInfo | LX.Download.ListIt
   return fetchUrl().then(url => {
     if (window.lx.isPlayedStop || diffCurrentMusicInfo(musicInfo)) return null
 
-    // 记录本次播放使用的地址：播放完整结束后登记为「已缓存完成」（离线回退用）
+    // 记录本次播放使用的地址：预取完成 / 完整播放结束时登记为「已缓存完成」（离线回退用）
     setCurrentMusicUrl(musicInfo, url)
+
+    // 主动缓存：立即后台预取完整音频，缓存完成即登记并更新「缓存列表」，无需等播放结束
+    void prefetchMusicCache(musicInfo, url)
 
     return url
   // eslint-disable-next-line @typescript-eslint/promise-function-async
