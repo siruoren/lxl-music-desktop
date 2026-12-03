@@ -27,6 +27,8 @@ import { notifyList, removeNotify, handleNotifyAction } from '@renderer/utils/no
 </script>
 
 <style lang="less" module>
+@import '../../assets/styles/variables.less';
+
 .notify {
   position: fixed;
   top: 44px;
@@ -94,6 +96,8 @@ import { notifyList, removeNotify, handleNotifyAction } from '@renderer/utils/no
 </style>
 
 <style lang="less">
+@import '../../assets/styles/variables.less';
+
 // transition-group 的过渡类名无法走 CSS Module，这里用全局类名（限定于 .app-notify 内）
 .app-notify-enter-active,
 .app-notify-leave-active {
