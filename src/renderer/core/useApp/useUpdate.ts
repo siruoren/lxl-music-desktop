@@ -12,7 +12,8 @@ import {
 import { compareVer, isWin } from '@common/utils'
 import { isShowChangeLog, versionInfo } from '@renderer/store'
 import { getVersionInfo } from '@renderer/utils/update'
-import { dialog } from '@renderer/plugins/Dialog'
+// import { dialog } from '@renderer/plugins/Dialog'
+import { notify } from '@renderer/utils/notify'
 import { appSetting } from '@renderer/store/setting'
 
 export default () => {
@@ -25,13 +26,15 @@ export default () => {
       updateTimeout = window.setTimeout(() => {
         updateTimeout = null
         void nextTick(() => {
-          showUpdateModal()
-          setTimeout(() => {
-            void dialog({
-              message: window.i18n.t('update__timeout_top'),
-              confirmButtonText: window.i18n.t('alert_button_text'),
-            })
-          }, 500)
+          // 软件更新消息改为软件消息通知（不弹居中窗，不影响使用）；原居中弹窗逻辑注释保留
+          // showUpdateModal()
+          // setTimeout(() => {
+          //   void dialog({
+          //     message: window.i18n.t('update__timeout_top'),
+          //     confirmButtonText: window.i18n.t('alert_button_text'),
+          //   })
+          // }, 500)
+          notify(window.i18n.t('update__timeout_top'))
         })
       }, 60 * 60 * 1000)
     }
@@ -51,10 +54,12 @@ export default () => {
       if (!appSetting['common.showChangeLog']) return
       if (version) {
         if (compareVer(process.versions.app, version) < 0) {
-          void dialog({
-            message: window.i18n.t('update__downgrade_tip', { ver: `${version} → ${process.versions.app}` }),
-            confirmButtonText: window.i18n.t('update__ignore_confirm_tip_confirm'),
-          })
+          // 降级提示改为软件消息通知；原居中弹窗逻辑注释保留
+          // void dialog({
+          //   message: window.i18n.t('update__downgrade_tip', { ver: `${version} → ${process.versions.app}` }),
+          //   confirmButtonText: window.i18n.t('update__ignore_confirm_tip_confirm'),
+          // })
+          notify(window.i18n.t('update__downgrade_tip', { ver: `${version} → ${process.versions.app}` }))
           return
         }
 
@@ -106,7 +111,9 @@ export default () => {
         versionInfo.status = 'error'
         let ignoreFailTipTime = parseInt(localStorage.getItem('update__check_failed_tip') ?? '0')
         if (Date.now() - ignoreFailTipTime > 7 * 86400000) {
-          versionInfo.showModal = true
+          // 检查更新失败改为软件消息通知；原居中弹窗逻辑注释保留
+          // versionInfo.showModal = true
+          notify(window.i18n.t('update__check_failed_notify'))
         }
         return
       }
@@ -124,16 +131,20 @@ export default () => {
         if (status) versionInfo.status = status
         if (result.version === ignoreVersion) return
         void nextTick(() => {
-          versionInfo.showModal = true
+          // 发现新版本改为软件消息通知（可从「设置 → 软件更新」打开更新弹窗）；原居中弹窗逻辑注释保留
+          // versionInfo.showModal = true
+          notify(window.i18n.t('update__available_notify', { ver: result.version }))
           if (status == 'error' && preStatus == 'downloading' && !localStorage.getItem('update__download_failed_tip')) {
-            setTimeout(() => {
-              void dialog({
-                message: window.i18n.t('update__error_top'),
-                confirmButtonText: window.i18n.t('alert_button_text'),
-              }).finally(() => {
-                localStorage.setItem('update__download_failed_tip', '1')
-              })
-            }, 500)
+            // setTimeout(() => {
+            //   void dialog({
+            //     message: window.i18n.t('update__error_top'),
+            //     confirmButtonText: window.i18n.t('alert_button_text'),
+            //   }).finally(() => {
+            //     localStorage.setItem('update__download_failed_tip', '1')
+            //   })
+            // }, 500)
+            localStorage.setItem('update__download_failed_tip', '1')
+            notify(window.i18n.t('update__error_top'))
           }
         })
       })
