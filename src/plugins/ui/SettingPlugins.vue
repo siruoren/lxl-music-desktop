@@ -20,24 +20,9 @@
         <button :class="$style.btnGhost" :disabled="busy" @click="refresh">刷新</button>
       </div>
       <input ref="installInput" type="file" accept=".lxplugin,.js,.cjs" :class="$style.fileInput" @change="handleInstallFilePick" />
-      <input ref="updateInput" type="file" accept=".lxplugin,.js,.cjs" :class="$style.fileInput" @change="handleUpdateFilePick" />
     </div>
 
     <p v-if="message" :class="[$style.msg, messageType === 'error' ? $style.msgErr : $style.msgOk]">{{ message }}</p>
-
-    <div v-if="pending" :class="$style.confirm">
-      <div :class="$style.confirmText">
-        {{ pending.mode === 'install' ? '确认安装' : '确认更新' }}插件：
-        <strong>{{ pending.manifest.name }}</strong>
-        <span :class="$style.version">v{{ pending.manifest.version }}</span>
-        <span :class="$style.confirmMeta">id: {{ pending.manifest.id }} · 端: {{ pending.manifest.platforms.join(' / ') }}</span>
-        <span v-if="pending.mode === 'update'" :class="$style.confirmMeta">将覆盖已安装的 {{ pending.id }}</span>
-      </div>
-      <div :class="$style.actions">
-        <button :class="$style.btn" :disabled="busy" @click="confirmPending">确认{{ pending.mode === 'install' ? '安装' : '更新' }}</button>
-        <button :class="$style.btnGhost" :disabled="busy" @click="cancelPending">取消</button>
-      </div>
-    </div>
 
     <!-- 只在「还没有列表数据」时才显示加载占位：已有数据时刷新不卸载列表，
          否则每次刷新（含点开设置前的刷新）都会把整个列表拆掉重建，页面就会晃动 -->
@@ -68,8 +53,6 @@
           >
             {{ openSettingsId === p.id ? '收起设置' : '设置' }}
           </button>
-          <button :class="$style.btnSm" :disabled="busy" @click="pickUpdateFile(p)">上传新版本</button>
-          <button :class="$style.btnSm" :disabled="busy" @click="updateFromDir(p)">目录更新（开发）</button>
           <button :class="$style.btnSm" :disabled="busy" @click="openDir(p)">打开目录</button>
           <button :class="$style.btnSmDanger" :disabled="busy" @click="uninstallPlugin(p)">卸载</button>
         </div>
@@ -82,6 +65,7 @@
 
 <script>
 import { ref, onMounted, onBeforeUnmount } from '@common/utils/vueTools'
+import { dialog } from '@renderer/plugins/Dialog'
 import PluginSettingsPanel from './PluginSettingsPanel.vue'
 
 export default {
@@ -98,12 +82,7 @@ export default {
     const dragging = ref(false)
     // 当前展开了设置面板的插件 id（同一时刻只展开一个）
     const openSettingsId = ref('')
-    // 待确认的上传：{ mode: 'install' | 'update', id, fileName, content, manifest }
-    const pending = ref(null)
     const installInput = ref(null)
-    const updateInput = ref(null)
-    // 记录“上传新版本”时点击的是哪个插件
-    let updateTargetId = ''
 
     // 宿主挂在 window.lx.plugins（带管理 API）
     const getHost = () => window.lx?.plugins
@@ -189,19 +168,14 @@ export default {
       el.click()
     }
 
-    const pickUpdateFile = p => {
-      const el = updateInput.value
-      if (!el) return
-      updateTargetId = p.id
-      el.value = ''
-      el.click()
-    }
-
-    /** 读取用户选择的文件并生成待确认项（纯文本解析，不执行插件代码） */
-    const prepareUpload = async(file, mode, id) => {
+    /**
+     * 处理用户选择/拖入的插件文件（纯文本解析，不执行插件代码）：
+     *  - 插件未安装 → 悬浮弹窗确认后安装；
+     *  - 插件已存在 → 悬浮弹窗确认后直接更新（覆盖旧版本）。
+     */
+    const handleUploadFile = async file => {
       const mgr = getManager()
-      if (!mgr) return
-      if (!file) return
+      if (!mgr || !file) return
       busy.value = true
       try {
         const content = await file.text()
@@ -210,9 +184,40 @@ export default {
           showMsg(res.message || '插件文件解析失败', 'error')
           return
         }
-        pending.value = { mode, id, fileName: file.name || '', content, manifest: res.manifest }
+        const manifest = res.manifest
+        // 以最新列表为准判断插件是否已安装，决定走安装还是更新
+        let installed
+        try {
+          installed = (await mgr.list()).find(p => p.id === manifest.id)
+        } catch (err) {
+          console.error('[plugin] 查询已安装插件失败：', err)
+        }
+        const isUpdate = !!installed
+        const oldVersion = installed?.version
+        const versionTip = oldVersion
+          ? `（已安装 v${oldVersion} → 将更新到 v${manifest.version}）`
+          : `v${manifest.version}`
+        const confirmed = await dialog.confirm({
+          message: isUpdate
+            ? `检测到插件已存在，是否更新插件「${manifest.name}」 ${versionTip}？`
+            : `是否安装插件「${manifest.name}」 ${versionTip}？`,
+          cancelButtonText: '取消',
+          confirmButtonText: isUpdate ? '更新' : '安装',
+        })
+        if (!confirmed) return
+        const opRes = isUpdate
+          ? await mgr.updateContent(manifest.id, file.name || '', content)
+          : await mgr.installContent(file.name || '', content)
+        if (!opRes.success) {
+          showMsg(opRes.message || '操作失败', 'error')
+          return
+        }
+        showMsg(opRes.message || (isUpdate ? '更新成功' : '安装成功'))
+        // 先加载插件，再刷新列表 —— 插件加载时才会注册设置面板，顺序反了「设置」按钮不出现
+        if (opRes.id) await syncLoaded(opRes.id, true)
+        await refresh()
       } catch (err) {
-        showMsg('读取插件文件失败：' + (err.message || err), 'error')
+        showMsg('操作失败：' + (err.message || err), 'error')
       } finally {
         busy.value = false
       }
@@ -220,48 +225,14 @@ export default {
 
     const handleInstallFilePick = async event => {
       const file = event.target.files?.[0]
-      await prepareUpload(file, 'install', '')
-    }
-
-    const handleUpdateFilePick = async event => {
-      const file = event.target.files?.[0]
-      await prepareUpload(file, 'update', updateTargetId)
+      await handleUploadFile(file)
     }
 
     const handleDrop = async event => {
       dragging.value = false
       const file = event.dataTransfer?.files?.[0]
       if (!file) return
-      await prepareUpload(file, 'install', '')
-    }
-
-    const cancelPending = () => {
-      pending.value = null
-    }
-
-    const confirmPending = async() => {
-      const mgr = getManager()
-      const task = pending.value
-      if (!mgr || !task) return
-      busy.value = true
-      try {
-        const res = task.mode === 'install'
-          ? await mgr.installContent(task.fileName, task.content)
-          : await mgr.updateContent(task.id, task.fileName, task.content)
-        if (!res.success) {
-          showMsg(res.message || '操作失败', 'error')
-          return
-        }
-        pending.value = null
-        showMsg(res.message || (task.mode === 'install' ? '安装成功' : '更新成功'))
-        // 先加载插件，再刷新列表 —— 插件加载时才会注册设置面板，顺序反了「设置」按钮不出现
-        if (res.id) await syncLoaded(res.id, true)
-        await refresh()
-      } catch (err) {
-        showMsg('操作失败：' + (err.message || err), 'error')
-      } finally {
-        busy.value = false
-      }
+      await handleUploadFile(file)
     }
 
     const installFromDir = async() => {
@@ -280,27 +251,6 @@ export default {
         await refresh()
       } catch (err) {
         showMsg('安装失败：' + (err.message || err), 'error')
-      } finally {
-        busy.value = false
-      }
-    }
-
-    const updateFromDir = async p => {
-      const mgr = getManager()
-      if (!mgr) return
-      busy.value = true
-      try {
-        const res = await mgr.updatePick(p.id)
-        if (!res.success) {
-          if (res.message && res.message !== '已取消') showMsg(res.message, 'error')
-          return
-        }
-        showMsg(res.message || '更新成功')
-        // 先加载插件，再刷新列表 —— 插件加载时才会注册设置面板，顺序反了「设置」按钮不出现
-        if (res.id) await syncLoaded(res.id, true)
-        await refresh()
-      } catch (err) {
-        showMsg('更新失败：' + (err.message || err), 'error')
       } finally {
         busy.value = false
       }
@@ -387,23 +337,16 @@ export default {
       busy,
       message,
       messageType,
-      pending,
       dragging,
       installInput,
-      updateInput,
       openSettingsId,
       refresh,
       hasSettings,
       toggleSettings,
       pickInstallFile,
-      pickUpdateFile,
       handleInstallFilePick,
-      handleUpdateFilePick,
       handleDrop,
-      cancelPending,
-      confirmPending,
       installFromDir,
-      updateFromDir,
       uninstallPlugin,
       handleToggleEnable,
       openDir,
@@ -430,9 +373,6 @@ export default {
 .msg { font-size: 13px; padding: 6px 10px; border-radius: 6px; margin: 10px 0; }
 .msgOk { background: rgba(80,180,90,.15); color: #2f8f3a; }
 .msgErr { background: rgba(220,80,80,.15); color: #c0392b; }
-.confirm { border: 1px solid var(--primary-color, #4a8bf5); border-radius: 8px; padding: 10px 12px; margin: 10px 0; background: rgba(74,139,245,.06); }
-.confirmText { font-size: 13px; line-height: 1.8; color: var(--text-color, #333); }
-.confirmMeta { display: block; font-size: 12px; color: var(--text-color-2, #888); }
 .tip { font-size: 13px; color: var(--text-color-3, #aaa); padding: 10px 0; }
 .list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .item { border: 1px solid var(--border-color, #e0e0e0); border-radius: 8px; padding: 10px 12px; }
